@@ -1,0 +1,501 @@
+openapi: 3.0.3
+info:
+  title: Flick Lite API
+  version: 1.0.0
+  description: |
+    Cut-down payment gateway.
+
+    - **Public API** (`/v1/payments`): server-to-server, authenticated with a secret key (`sk_test_...`).
+    - **Processor callbacks** (`/v1/processor/callbacks`): called by the card processor, authenticated by an
+      HMAC-SHA256 signature of the raw request body.
+    - **Merchant API** (`/v1/merchant/...`): used by the dashboard, authenticated with a dashboard token.
+
+    All money amounts are **integer kobo** (1 NGN = 100 kobo), except the processor callback `amount`,
+    which is a naira decimal string (e.g. `"5000.00"`).
+
+    All errors are RFC 7807 problem details (`application/problem+json`).
+servers:
+  - url: http://localhost:5080
+    description: Local development
+tags:
+  - name: Public API
+  - name: Processor
+  - name: Merchant API
+  - name: Dev
+
+paths:
+  /v1/payments:
+    post:
+      tags: [Public API]
+      operationId: createPayment
+      summary: Create a payment
+      security:
+        - SecretKey: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentRequest'
+      responses:
+        '201':
+          description: Payment created (or the original response replayed for a repeated Idempotency-Key)
+          headers:
+            Idempotent-Replayed:
+              description: Present and `true` when this response is a replay of an earlier request.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: A payment with this reference already exists for the merchant
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: The Idempotency-Key was already used with a different request body
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+  /v1/payments/{id}:
+    get:
+      tags: [Public API]
+      operationId: getPayment
+      summary: Get a payment
+      security:
+        - SecretKey: []
+      parameters:
+        - $ref: '#/components/parameters/PaymentId'
+      responses:
+        '200':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The payment belongs to another merchant
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/processor/callbacks:
+    post:
+      tags: [Processor]
+      operationId: receiveProcessorCallback
+      summary: Receive a payment result from the card processor
+      description: |
+        `X-Processor-Signature` must be the lowercase hex HMAC-SHA256 of the **raw request body**, keyed with the
+        shared processor secret. Duplicate callbacks are accepted and change nothing.
+      security: []
+      parameters:
+        - name: X-Processor-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProcessorCallback'
+      responses:
+        '200':
+          description: Callback processed (or recognised as a duplicate)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallbackResult'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The requested status transition is not allowed from the payment's current status
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: The callback amount does not match the payment amount
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+  /v1/merchant/payments:
+    get:
+      tags: [Merchant API]
+      operationId: listMerchantPayments
+      summary: List the merchant's payments, newest first
+      security:
+        - DashboardToken: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PaymentStatus'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: A page of payments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentList'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Merchant API]
+      operationId: createMerchantPayment
+      summary: Create a test payment from the dashboard
+      security:
+        - DashboardToken: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentRequest'
+      responses:
+        '201':
+          description: Payment created (or the original response replayed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: A payment with this reference already exists for the merchant
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: The Idempotency-Key was already used with a different request body
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+  /v1/merchant/payments/{id}:
+    get:
+      tags: [Merchant API]
+      operationId: getMerchantPayment
+      summary: Get one of the merchant's payments, including status history
+      security:
+        - DashboardToken: []
+      parameters:
+        - $ref: '#/components/parameters/PaymentId'
+      responses:
+        '200':
+          description: The payment with its history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/dev/payments/{id}/simulate-callback:
+    post:
+      tags: [Dev]
+      operationId: simulateProcessorCallback
+      summary: "[Development only] Fire a correctly signed processor callback for one of the merchant's payments"
+      description: Only mapped when the API runs in the Development environment.
+      security:
+        - DashboardToken: []
+      parameters:
+        - $ref: '#/components/parameters/PaymentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulateCallbackRequest'
+      responses:
+        '200':
+          description: Callback processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallbackResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Transition not allowed
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+components:
+  securitySchemes:
+    SecretKey:
+      type: http
+      scheme: bearer
+      description: Merchant secret key, `sk_test_...`
+    DashboardToken:
+      type: http
+      scheme: bearer
+      description: Dashboard token for the Merchant API (real auth is out of scope)
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Retrying with the same key returns the original response and creates no second payment.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+    PaymentId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        example: pay_01HZX3K9
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid credentials / signature
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ValidationProblem:
+      description: The request failed validation
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+
+  schemas:
+    PaymentStatus:
+      type: string
+      enum: [pending, succeeded, failed, expired]
+
+    CreatePaymentRequest:
+      type: object
+      required: [amount, currency, reference]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          minimum: 100
+          maximum: 1000000000
+          description: Amount in kobo (100 = NGN 1).
+          example: 500000
+        currency:
+          type: string
+          enum: [NGN]
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Merchant's own reference; unique per merchant.
+          example: order-1042
+        customer_email:
+          type: string
+          format: email
+          maxLength: 254
+          nullable: true
+        description:
+          type: string
+          maxLength: 500
+          nullable: true
+
+    Payment:
+      type: object
+      required: [id, status, amount, fee, net, currency, reference, created_at]
+      properties:
+        id:
+          type: string
+          example: pay_01HZX3K9
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        amount:
+          type: integer
+          format: int64
+          description: Kobo
+        fee:
+          type: integer
+          format: int64
+          description: Kobo. 1.5% of amount, capped at 200000, banker's rounding.
+        net:
+          type: integer
+          format: int64
+          description: Kobo. amount - fee
+        currency:
+          type: string
+          enum: [NGN]
+        reference:
+          type: string
+        customer_email:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    StatusHistoryEntry:
+      type: object
+      required: [to_status, cause, created_at]
+      properties:
+        from_status:
+          allOf:
+            - $ref: '#/components/schemas/PaymentStatus'
+          nullable: true
+        to_status:
+          $ref: '#/components/schemas/PaymentStatus'
+        cause:
+          type: string
+          example: processor callback charge.succeeded (prc_8812)
+        created_at:
+          type: string
+          format: date-time
+
+    PaymentDetail:
+      allOf:
+        - $ref: '#/components/schemas/Payment'
+        - type: object
+          required: [status_history]
+          properties:
+            processor_ref:
+              type: string
+              nullable: true
+            status_history:
+              type: array
+              items:
+                $ref: '#/components/schemas/StatusHistoryEntry'
+
+    PaymentList:
+      type: object
+      required: [data, page, page_size, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+          format: int64
+
+    ProcessorCallback:
+      type: object
+      required: [payment_id, event, amount, processor_ref]
+      properties:
+        payment_id:
+          type: string
+        event:
+          type: string
+          enum: [charge.succeeded, charge.failed]
+        amount:
+          type: string
+          description: Naira decimal string, e.g. "5000.00". Must equal the payment amount.
+          example: '5000.00'
+        processor_ref:
+          type: string
+          example: prc_8812
+
+    CallbackResult:
+      type: object
+      required: [payment_id, status, duplicate]
+      properties:
+        payment_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        duplicate:
+          type: boolean
+          description: True when this callback had already been applied and nothing changed.
+
+    SimulateCallbackRequest:
+      type: object
+      required: [event]
+      properties:
+        event:
+          type: string
+          enum: [charge.succeeded, charge.failed]
+
+    ProblemDetails:
+      type: object
+      description: RFC 7807 problem details
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: object
+          description: Field validation errors (field -> messages), present on 400 responses.
+          additionalProperties:
+            type: array
+            items:
+              type: string
