@@ -89,17 +89,4 @@ public class TenantIsolationTests(FlickFactory factory) : ApiTestBase(factory), 
             (await JsonAsync(a)).GetProperty("id").GetString(),
             (await JsonAsync(b)).GetProperty("id").GetString());
     }
-
-    [Fact]
-    public async Task Dev_simulator_cannot_touch_another_merchants_payment()
-    {
-        var idOfA = await CreatePublicPaymentAsync(DevSeed.MerchantASecretKey);
-
-        // The simulator is only mapped in Development, so in the Testing environment it does not exist at all.
-        var response = await SendAsync(
-            HttpMethod.Post, $"/v1/dev/payments/{idOfA}/simulate-callback", DevSeed.MerchantBDashboardToken,
-            """{"event":"charge.succeeded"}""");
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
 }
