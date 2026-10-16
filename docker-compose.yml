@@ -1,0 +1,22 @@
+# MySQL 8 for local development only. All credentials below are dev-only test values.
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: flicklite-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root_dev_only_password
+      MYSQL_DATABASE: flicklite
+      MYSQL_USER: flick
+      MYSQL_PASSWORD: flick_dev_only_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_dev_only_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql_data:

@@ -1,0 +1,13 @@
+bin/
+obj/
+node_modules/
+dist/
+.vite/
+coverage/
+*.log
+.DS_Store
+.env
+.env.local
+*.user
+.vs/
+.idea/
