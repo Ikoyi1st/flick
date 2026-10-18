@@ -9,7 +9,7 @@ services:
       MYSQL_USER: flick
       MYSQL_PASSWORD: flick_dev_only_password
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
