@@ -13,7 +13,7 @@ function initials(name: string): string {
     .join('');
 }
 
-function NavIcon({ name }: { name: 'overview' | 'payments' | 'developers' }) {
+function NavIcon({ name }: { name: 'overview' | 'payments' }) {
   if (name === 'overview') {
     return (
       <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -62,7 +62,6 @@ export function Layout() {
   const navItems = [
     { to: '/', label: 'Overview', icon: 'overview' as const, active: location.pathname === '/' },
     { to: '/payments', label: 'Payments', icon: 'payments' as const, active: location.pathname.startsWith('/payments') },
-    { to: '/developers', label: 'Developers', icon: 'developers' as const, active: location.pathname === '/developers' },
   ];
 
   return (

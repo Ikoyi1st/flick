@@ -38,7 +38,7 @@ export function NewPaymentPage() {
         </Link>
       </p>
       <h1 id="new-payment-heading">New test payment</h1>
-      <p className="muted">Creates a pending payment for {merchant.name}. Fee is 1.5%, capped at ₦2,000.</p>
+      <p className="muted">Create a pending payment for {merchant.name}. Fee is 1.5%, capped at ₦2,000.</p>
       <CreatePaymentForm onCreate={createPayment} />
     </section>
   );

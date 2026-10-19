@@ -2,7 +2,6 @@ import { createRootRoute, createRoute, createRouter, type RouterHistory } from '
 import { PAYMENT_STATUSES, type PaymentStatus } from '../api/client';
 import { NewPaymentPage } from '../pages/NewPaymentPage';
 import { DashboardPage } from '../pages/DashboardPage';
-import { DevelopersPage } from '../pages/DevelopersPage';
 import { PaymentDetailPage } from '../pages/PaymentDetailPage';
 import { PaymentsListPage } from '../pages/PaymentsListPage';
 import { Layout } from './Layout';
@@ -33,12 +32,6 @@ const dashboardRoute = createRoute({
   component: DashboardPage,
 });
 
-const developersRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/developers',
-  component: DevelopersPage,
-});
-
 const newPaymentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/payments/new',
@@ -51,7 +44,7 @@ const paymentDetailRoute = createRoute({
   component: PaymentDetailPage,
 });
 
-const routeTree = rootRoute.addChildren([dashboardRoute, listRoute, developersRoute, newPaymentRoute, paymentDetailRoute]);
+const routeTree = rootRoute.addChildren([dashboardRoute, listRoute, newPaymentRoute, paymentDetailRoute]);
 
 /** A factory so tests can mount the real routes on an in-memory history. */
 export function createAppRouter(history?: RouterHistory) {
