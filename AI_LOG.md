@@ -47,5 +47,9 @@ Entries are drawn from the actual build session with Claude Code. **Review and e
 - **Kept / did:** Said so plainly in `README.md` and `DECISIONS.md`. Also could not generate EF migrations, so there is an `EnsureCreated` fallback and an instruction to run `dotnet ef migrations add Initial`.
 - **Removed:** A concurrent same-key test that would not have been faithful on a shared in-memory SQLite connection, and a simulator test that tested a route not mapped in the Testing environment.
 
-### Not in this log
-Add entries for anything you do yourself: the first `dotnet build` fixes, the migration, and any debrief-prep changes.
+### 9. Dashboard UI template and sidebar
+- **Asked:** Match the Flick dashboard at `https://flick-nine-neon.vercel.app/` and the attached screenshot, including a sidebar that opens and closes.
+- **Came back:** A dark collapsible desktop rail, mobile navigation drawer, light dashboard header, payment summary cards, recent-payment table, search/status filters, and a Developers navigation page.
+- **Kept:** The generated API client and existing merchant-scoped payment query. Summary figures are explicitly limited to the latest fetched page rather than presented as account-wide totals. Payment creation and detail remain available under the Payments route.
+- **Changed:** `/` is now the Overview page; the list moved to `/payments`, and list/create/detail navigation and their existing route tests were updated. No API contract or endpoint changed.
+- **Verification:** `pnpm build` passed before the final refresh-button and summary-loading refinements. Browser review used a local intercepted sample response (the backend was not running), verified desktop collapse/expand, mobile drawer open/Escape close, the Developers route, four rendered rows, and no desktop page overflow. Vitest worker startup timed out in the full run; a later targeted run passed the two NewPaymentFlow tests but could not start the PaymentsList worker. The user denied the subsequent DashboardPage test command, so the new dashboard tests were not run.

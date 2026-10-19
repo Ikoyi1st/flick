@@ -1,6 +1,8 @@
 import { createRootRoute, createRoute, createRouter, type RouterHistory } from '@tanstack/react-router';
 import { PAYMENT_STATUSES, type PaymentStatus } from '../api/client';
 import { NewPaymentPage } from '../pages/NewPaymentPage';
+import { DashboardPage } from '../pages/DashboardPage';
+import { DevelopersPage } from '../pages/DevelopersPage';
 import { PaymentDetailPage } from '../pages/PaymentDetailPage';
 import { PaymentsListPage } from '../pages/PaymentsListPage';
 import { Layout } from './Layout';
@@ -20,9 +22,21 @@ const rootRoute = createRootRoute({ component: Layout });
 
 const listRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/',
+  path: '/payments',
   validateSearch: parseListSearch,
   component: PaymentsListPage,
+});
+
+const dashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  component: DashboardPage,
+});
+
+const developersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/developers',
+  component: DevelopersPage,
 });
 
 const newPaymentRoute = createRoute({
@@ -37,7 +51,7 @@ const paymentDetailRoute = createRoute({
   component: PaymentDetailPage,
 });
 
-const routeTree = rootRoute.addChildren([listRoute, newPaymentRoute, paymentDetailRoute]);
+const routeTree = rootRoute.addChildren([dashboardRoute, listRoute, developersRoute, newPaymentRoute, paymentDetailRoute]);
 
 /** A factory so tests can mount the real routes on an in-memory history. */
 export function createAppRouter(history?: RouterHistory) {

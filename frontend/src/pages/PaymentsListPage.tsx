@@ -14,8 +14,8 @@ const FILTERS: { label: string; value: PaymentStatus | undefined }[] = [
 
 export function PaymentsListPage() {
   const { merchant } = useMerchant();
-  const { status, page } = useSearch({ from: '/' });
-  const navigate = useNavigate({ from: '/' });
+  const { status, page } = useSearch({ from: '/payments' });
+  const navigate = useNavigate({ from: '/payments' });
   const { data, isPending, isError, error, refetch, isFetching, isPlaceholderData } = useQuery(
     paymentListOptions(merchant.id, status, page),
   );

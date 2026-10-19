@@ -57,7 +57,7 @@ describe('Creating a payment from the dashboard', () => {
     });
 
     const user = userEvent.setup();
-    renderApp('/');
+    renderApp('/payments');
 
     // 1. Start on the (empty) list, as a merchant would.
     expect(await screen.findByText('No payments yet.')).toBeInTheDocument();

@@ -27,13 +27,13 @@ export function NewPaymentPage() {
 
     // Mark every cached list stale and wait for the refetch, so the list is already up to date when we land on it.
     await queryClient.invalidateQueries({ queryKey: paymentKeys.all(merchant.id) });
-    await navigate({ to: '/', search: { page: 1 } });
+    await navigate({ to: '/payments', search: { page: 1 } });
   }
 
   return (
     <section aria-labelledby="new-payment-heading">
       <p>
-        <Link to="/" search={{ page: 1 }} className="back-link">
+        <Link to="/payments" search={{ page: 1 }} className="back-link">
           ← Back to payments
         </Link>
       </p>

@@ -32,7 +32,7 @@ const listResponse = (data: unknown[], total = data.length) => ({
   response: new Response(),
 });
 
-function renderList(path = '/') {
+function renderList(path = '/payments') {
   const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -102,7 +102,7 @@ describe('Payments list', () => {
   it('requests only the chosen status when the filter changes, and resets to page 1', async () => {
     get.mockResolvedValue(listResponse([payment()]));
     const user = userEvent.setup();
-    renderList('/?page=2');
+    renderList('/payments?page=2');
 
     await screen.findByRole('link', { name: 'order-1042' });
     expect(get).toHaveBeenLastCalledWith(
@@ -122,7 +122,7 @@ describe('Payments list', () => {
 
   it('explains an empty filtered result', async () => {
     get.mockResolvedValue(listResponse([]));
-    renderList('/?status=failed');
+    renderList('/payments?status=failed');
 
     expect(await screen.findByText('No failed payments.')).toBeInTheDocument();
   });
