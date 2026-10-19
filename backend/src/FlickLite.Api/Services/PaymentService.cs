@@ -56,11 +56,12 @@ public class PaymentService(FlickDbContext db, IOptions<JsonOptions> json)
         }
 
         // Friendly 409 for the common case; the unique index is the real guarantee (see the catch below).
-        var referenceTaken = await db.Payments.AnyAsync(p => p.MerchantId == merchant.Id && p.Reference == req.Reference, ct);
-        if (referenceTaken)
-        {
-            return Fail(ReferenceConflict(req.Reference!));
-        }
+       var referenceNowTaken = await db.Payments.AnyAsync(p => p.MerchantId == merchant.Id && p.Reference == req.Reference, ct);
+            if (referenceNowTaken)
+            {
+                return Fail(ReferenceConflict(req.Reference!));
+            }
+
 
         var now = DateTime.UtcNow;
         var fee = FeeCalculator.Calculate(req.Amount);

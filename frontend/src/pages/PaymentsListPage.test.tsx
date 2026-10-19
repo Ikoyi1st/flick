@@ -61,7 +61,6 @@ describe('Payments list', () => {
     const row = (await screen.findByRole('link', { name: 'order-1042' })).closest('tr') as HTMLElement;
     expect(within(row).getByText('₦5,000.00')).toBeInTheDocument();
     expect(within(row).getByText('₦75.00')).toBeInTheDocument();
-    expect(within(row).getByText('₦4,925.00')).toBeInTheDocument();
     expect(within(row).getByText('Pending')).toBeInTheDocument();
     expect(screen.queryByText(/Loading payments/)).not.toBeInTheDocument();
   });
@@ -111,7 +110,7 @@ describe('Payments list', () => {
       expect.objectContaining({ params: { query: expect.objectContaining({ page: 2, status: undefined }) } }),
     );
 
-    await user.selectOptions(screen.getByLabelText('Status'), 'succeeded');
+    await user.click(screen.getByRole('button', { name: 'Succeeded' }));
 
     await waitFor(() =>
       expect(get).toHaveBeenLastCalledWith(

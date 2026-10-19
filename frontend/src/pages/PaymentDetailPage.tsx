@@ -25,7 +25,7 @@ export function PaymentDetailPage() {
   return (
     <section aria-labelledby="payment-heading">
       <p>
-        <Link to="/" search={{ page: 1 }}>
+        <Link to="/" search={{ page: 1 }} className="back-link">
           ← Back to payments
         </Link>
       </p>

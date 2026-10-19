@@ -7,6 +7,11 @@ import { StatusBadge } from '../features/payments/StatusBadge';
 import { formatDateTime } from '../lib/format';
 import { formatNaira } from '../lib/money';
 
+const FILTERS: { label: string; value: PaymentStatus | undefined }[] = [
+  { label: 'All payments', value: undefined },
+  ...PAYMENT_STATUSES.map((s) => ({ label: `${s[0]?.toUpperCase()}${s.slice(1)}`, value: s })),
+];
+
 export function PaymentsListPage() {
   const { merchant } = useMerchant();
   const { status, page } = useSearch({ from: '/' });
@@ -20,30 +25,29 @@ export function PaymentsListPage() {
   return (
     <section aria-labelledby="payments-heading">
       <div className="page-header">
-        <h1 id="payments-heading">Payments</h1>
+        <div>
+          <h1 id="payments-heading">Payments</h1>
+          <p className="muted">{merchant.name} · every payment, newest first</p>
+        </div>
         <Link to="/payments/new" className="btn btn-primary">
           New payment
         </Link>
       </div>
 
       <div className="toolbar">
-        <label htmlFor="status-filter">Status</label>
-        <select
-          id="status-filter"
-          value={status ?? ''}
-          onChange={(event) => {
-            const value = event.target.value as PaymentStatus | '';
-            void navigate({ search: { status: value === '' ? undefined : value, page: 1 } });
-          }}
-        >
-          <option value="">All statuses</option>
-          {PAYMENT_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s[0]?.toUpperCase()}
-              {s.slice(1)}
-            </option>
+        <div className="seg" role="group" aria-label="Filter by status">
+          {FILTERS.map((filter) => (
+            <button
+              key={filter.label}
+              type="button"
+              className="seg-btn"
+              aria-pressed={status === filter.value}
+              onClick={() => void navigate({ search: { status: filter.value, page: 1 } })}
+            >
+              {filter.label}
+            </button>
           ))}
-        </select>
+        </div>
         {isFetching && !isPending && <span className="muted">Updating…</span>}
       </div>
 
@@ -87,31 +91,33 @@ export function PaymentsListPage() {
               <caption className="sr-only">Payments, newest first</caption>
               <thead>
                 <tr>
-                  <th scope="col">Reference</th>
+                  <th scope="col">Payment</th>
+                  <th scope="col">Customer</th>
                   <th scope="col" className="num">
                     Amount
                   </th>
-                  <th scope="col" className="num">
-                    Fee
-                  </th>
-                  <th scope="col" className="num">
-                    Net
-                  </th>
                   <th scope="col">Status</th>
-                  <th scope="col">Created</th>
+                  <th scope="col">Date</th>
                 </tr>
               </thead>
               <tbody>
                 {data.data.map((payment) => (
                   <tr key={payment.id}>
                     <td>
-                      <Link to="/payments/$paymentId" params={{ paymentId: payment.id }}>
-                        {payment.reference}
-                      </Link>
+                      <span className="cell-main">
+                        <Link to="/payments/$paymentId" params={{ paymentId: payment.id }}>
+                          {payment.reference}
+                        </Link>
+                      </span>
+                      <span className="cell-sub mono">{payment.id}</span>
                     </td>
-                    <td className="num">{formatNaira(payment.amount)}</td>
-                    <td className="num">{formatNaira(payment.fee)}</td>
-                    <td className="num">{formatNaira(payment.net)}</td>
+                    <td>{payment.customer_email ?? <span className="muted">—</span>}</td>
+                    <td className="num">
+                      <span className="cell-main">{formatNaira(payment.amount)}</span>
+                      <span className="cell-sub">
+                        Fee <span>{formatNaira(payment.fee)}</span>
+                      </span>
+                    </td>
                     <td>
                       <StatusBadge status={payment.status} />
                     </td>
@@ -123,25 +129,27 @@ export function PaymentsListPage() {
           </div>
 
           <nav className="pagination" aria-label="Pagination">
-            <button
-              type="button"
-              className="btn"
-              disabled={page <= 1}
-              onClick={() => void navigate({ search: (prev) => ({ ...prev, page: page - 1 }) })}
-            >
-              Previous
-            </button>
             <span>
               Page {data.page} of {totalPages} · {data.total} payment{data.total === 1 ? '' : 's'}
             </span>
-            <button
-              type="button"
-              className="btn"
-              disabled={page >= totalPages}
-              onClick={() => void navigate({ search: (prev) => ({ ...prev, page: page + 1 }) })}
-            >
-              Next
-            </button>
+            <span className="button-row">
+              <button
+                type="button"
+                className="btn"
+                disabled={page <= 1}
+                onClick={() => void navigate({ search: (prev) => ({ ...prev, page: page - 1 }) })}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={page >= totalPages}
+                onClick={() => void navigate({ search: (prev) => ({ ...prev, page: page + 1 }) })}
+              >
+                Next
+              </button>
+            </span>
           </nav>
           <p className="sr-only">{PAGE_SIZE} payments per page</p>
         </>
