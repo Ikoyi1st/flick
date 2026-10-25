@@ -69,13 +69,13 @@ describe('Dashboard overview', () => {
     expect(screen.getByText('₦5,000.00')).toBeInTheDocument();
     expect(screen.getByText('₦4,925.00')).toBeInTheDocument();
     expect(screen.getByText('In the latest 2 payments')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'order-1042', exact: true })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'order-1043', exact: true })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'order-1042' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'order-1043' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Succeeded' }));
 
-    expect(screen.getByRole('link', { name: 'order-1042', exact: true })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'order-1043', exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'order-1042' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'order-1043' })).not.toBeInTheDocument();
   });
 
   it('supports searching and expanding or collapsing the sidebar', async () => {
@@ -86,11 +86,11 @@ describe('Dashboard overview', () => {
     const user = userEvent.setup();
     renderDashboard();
 
-    await screen.findByRole('link', { name: 'order-1042', exact: true });
+    await screen.findByRole('link', { name: 'order-1042' });
     await user.type(screen.getByRole('searchbox', { name: 'Search recent payments' }), 'chidi');
 
-    expect(screen.getByRole('link', { name: 'order-1043', exact: true })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'order-1042', exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'order-1043' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'order-1042' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');
